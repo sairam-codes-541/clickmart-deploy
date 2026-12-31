@@ -1,0 +1,28 @@
+
+name: clickmart-production
+
+services:
+  db:
+    image: postgres:16-alpine
+    env_file:
+      - ./backend-drf/.env.production
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  backend:
+    build: ./backend-drf
+    env_file:
+      - ./backend-drf/.env.prod
+    depends_on:
+      - db
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py collectstatic --noinput &&
+             gunicorn clickmart_main.wsgi:application --bind 0.0.0.0:8000 --workers 3"
+    ports:
+      - "8001:8000"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
